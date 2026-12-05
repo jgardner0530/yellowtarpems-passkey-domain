@@ -1,5 +1,5 @@
-const CACHE_VERSION = "yt-shell-v3";
-const SHELL = ["/", "/index.html"];
+const CACHE_VERSION = "yt-shell-v12";
+const SHELL = ["/", "/index.html", "/yellow-tarp-logo.png", "/ruggedstack-brand-system.jpeg", "/app-icon-192.png", "/app-icon-1024.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -36,11 +36,22 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put("/index.html", copy));
+          // Auxiliary pages must never replace the app's offline entry point.
+          if (response.ok && (url.pathname === "/" || url.pathname === "/index.html")) {
+            const copy = response.clone();
+            caches.open(CACHE_VERSION).then((cache) => cache.put("/index.html", copy));
+          }
           return response;
         })
-        .catch(() => caches.match("/index.html"))
+        .catch(async () => {
+          const cached = await caches.match("/index.html");
+          if (!cached) return Response.error();
+          // Hosts can redirect /index.html to /. Navigation requests reject a
+          // redirected Response returned by a worker; synthesize a clean one.
+          return new Response(cached.body, {
+            status: cached.status, statusText: cached.statusText, headers: cached.headers,
+          });
+        })
     );
     return;
   }
@@ -58,3 +69,22 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+
+
+self.addEventListener('push', (event) => {
+  // Deliberately ignore message text and identifiers on the lock screen.
+  event.waitUntil(self.registration.showNotification('Yellow Tarp EMS', {
+    body: 'You have a new notification. Open Yellow Tarp EMS to view it.',
+    icon: '/app-icon-192.png', badge: '/yellow-tarp-logo.png', tag: 'yellow-tarp-activity',
+    data: { url: '/' },
+  }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const existing = windows.find(client => new URL(client.url).origin === self.location.origin);
+    if (existing) return existing.focus();
+    return self.clients.openWindow('/');
+  })());
+});
