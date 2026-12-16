@@ -72,10 +72,16 @@ self.addEventListener("fetch", (event) => {
 
 
 self.addEventListener('push', (event) => {
-  // Deliberately ignore message text and identifiers on the lock screen.
-  event.waitUntil(self.registration.showNotification('Yellow Tarp EMS', {
-    body: 'You have a new notification. Open Yellow Tarp EMS to view it.',
-    icon: '/app-icon-192.png', badge: '/yellow-tarp-logo.png', tag: 'yellow-tarp-activity',
+  let payload;
+  try { payload = event.data?.json(); } catch { /* Older or empty push */ }
+  const text = (value, fallback) => typeof value === 'string' && value.trim() ? value.trim() : fallback;
+  const route = payload?.data;
+  const tag = route?.type === 'chat' && route.conversation_id
+    ? 'chat-' + route.conversation_id
+    : route?.notification_id ? 'alert-' + route.notification_id : undefined;
+  event.waitUntil(self.registration.showNotification(text(payload?.title, 'Yellow Tarp EMS'), {
+    body: text(payload?.body, 'Open Yellow Tarp EMS to review your updates.'),
+    icon: '/app-icon-192.png', badge: '/yellow-tarp-logo.png', tag,
     data: { url: '/' },
   }));
 });
