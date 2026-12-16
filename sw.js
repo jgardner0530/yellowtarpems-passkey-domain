@@ -1,5 +1,5 @@
-const CACHE_VERSION = "yt-shell-v12";
-const SHELL = ["/", "/index.html", "/yellow-tarp-logo.png", "/ruggedstack-brand-system.jpeg", "/app-icon-192.png", "/app-icon-1024.png"];
+const CACHE_VERSION = "yt-shell-v13";
+const SHELL = ["/", "/index.html", "/workspace-opening.webp", "/yellow-tarp-logo.png", "/ruggedstack-brand-system.jpeg", "/app-icon-192.png", "/app-icon-1024.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -56,7 +56,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (["script", "style", "font", "image"].includes(request.destination)) {
+  if (url.pathname === "/workspace-opening.webp" || ["script", "style", "font", "image"].includes(request.destination)) {
     event.respondWith(
       caches.match(request, { ignoreVary: true }).then((cached) => cached || fetch(request).then((response) => {
         if (response.ok) {
