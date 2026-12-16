@@ -1,4 +1,4 @@
-const CACHE_VERSION = "yt-shell-v14";
+const CACHE_VERSION = "yt-shell-v15";
 const SHELL = ["/", "/index.html", "/workspace-opening.webp", "/yellow-tarp-logo.png", "/ruggedstack-brand-system.jpeg", "/app-icon-192.png", "/app-icon-1024.png"];
 
 self.addEventListener("install", (event) => {
