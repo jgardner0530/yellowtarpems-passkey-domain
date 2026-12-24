@@ -1,4 +1,4 @@
-const CACHE_VERSION = "yt-shell-v18";
+const CACHE_VERSION = "yt-shell-v19";
 const SHELL = ["/", "/index.html", "/workspace-opening.webp", "/yellow-tarp-logo.png", "/ruggedstack-brand-system.jpeg", "/app-icon-192.png", "/app-icon-1024.png"];
 
 self.addEventListener("install", (event) => {
@@ -26,6 +26,25 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Promote only after the new app has opened and confirmed its compiled build.
+self.addEventListener('message', event => {
+  const {type, build} = event.data || {};
+  if (type !== 'yt-apple-ready' || !Number.isSafeInteger(build) || build < 1) return;
+  event.waitUntil((async () => {
+    const name = 'yt-apple-stage-' + build;
+    const stage = await caches.open(name);
+    const entry = await stage.match('/?yt-update=' + build);
+    if (!entry) return;
+    const shell = await caches.open(CACHE_VERSION);
+    for (const request of await stage.keys()) {
+      if (new URL(request.url).pathname.startsWith('/assets/'))
+        await shell.put(request, await stage.match(request));
+    }
+    await shell.put('/index.html', entry);
+    await caches.delete(name);
+  })());
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -33,6 +52,16 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
+    const build = url.searchParams.get('yt-update');
+    if ((url.pathname === '/' || url.pathname === '/index.html') && /^[1-9]\d*$/.test(build)) {
+      event.respondWith((async () => {
+        const staged = await caches.match('/?yt-update=' + build, {cacheName:'yt-apple-stage-' + build});
+        if (staged) return staged;
+        try { return await fetch(request); }
+        catch { return (await caches.match('/index.html')) || Response.error(); }
+      })());
+      return;
+    }
     event.respondWith(
       fetch(request)
         .then((response) => {
