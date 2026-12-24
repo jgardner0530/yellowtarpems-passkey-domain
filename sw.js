@@ -82,7 +82,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(text(payload?.title, 'Yellow Tarp EMS'), {
     body: text(payload?.body, 'Open Yellow Tarp EMS to review your updates.'),
     icon: '/app-icon-192.png', badge: '/yellow-tarp-logo.png', tag,
-    data: { url: '/' },
+    data: { url: '/', update: route?.target_type === 'app-update' },
   }));
 });
 self.addEventListener('notificationclick', (event) => {
@@ -90,7 +90,14 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const existing = windows.find(client => new URL(client.url).origin === self.location.origin);
-    if (existing) return existing.focus();
+    if (existing) {
+      if (event.notification.data?.update) {
+        await existing.focus();
+        existing.postMessage({type:'app-update'});
+        return;
+      }
+      return existing.focus();
+    }
     return self.clients.openWindow('/');
   })());
 });

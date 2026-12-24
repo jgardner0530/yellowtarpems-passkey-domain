@@ -1,0 +1,10 @@
+{
+  "platform": "android",
+  "kind": "release",
+  "commit": "b5d755708721be58253c4a6f64ce38977715add7",
+  "version": "1.0.723",
+  "build": "723",
+  "run": "51643973658",
+  "attempt": "2",
+  "created_at": "2026-12-24T18:58:32.680Z"
+}
