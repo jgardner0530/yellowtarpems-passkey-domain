@@ -127,6 +127,6 @@ self.addEventListener('notificationclick', (event) => {
       }
       return existing.focus();
     }
-    return self.clients.openWindow('/');
+    return self.clients.openWindow(event.notification.data?.update ? '/?yt-show-update=1' : '/');
   })());
 });
